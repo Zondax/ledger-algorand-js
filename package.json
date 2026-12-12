@@ -1,6 +1,6 @@
 {
   "name": "ledger-algorand-js",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "Node API for the Algorand App (Ledger Nano S/X/S+)",
   "keywords": [
     "Zondax",
@@ -36,12 +36,13 @@
     "test": "pnpx vitest",
     "test:coverage": "pnpx vitest run --coverage"
   },
-  "dependencies": {
-    "@ledgerhq/hw-transport": "^6.31.4",
-    "@zondax/ledger-js": "^1.3.1"
-  },
+  "moduleDirectories": [
+    "node_modules",
+    "dist"
+  ],
   "devDependencies": {
     "@ianvs/prettier-plugin-sort-imports": "^4.4.1",
+    "@ledgerhq/hw-transport": "^6.37.1",
     "@types/node": "^22.17.0",
     "@typescript-eslint/eslint-plugin": "^8.28.0",
     "@typescript-eslint/parser": "^8.28.0",
@@ -58,9 +59,5 @@
   },
   "publishConfig": {
     "access": "public"
-  },
-  "moduleDirectories": [
-    "node_modules",
-    "dist"
-  ]
+  }
 }

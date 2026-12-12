@@ -22,6 +22,28 @@ To use this library, you need to create a transport instance that connects to yo
 | [`@ledgerhq/hw-transport-node-hid-singleton`](https://www.npmjs.com/package/@ledgerhq/hw-transport-node-hid-singleton) | Node.js/Electron     |
 | [`@ledgerhq/hw-transport-http`](https://www.npmjs.com/package/@ledgerhq/hw-transport-http)                             | Any                  |
 
+#### Your own transport
+
+This package depends on no transport library. `AlgorandApp` takes any
+`LedgerTransport`, an object with a single method:
+
+```ts
+import type { LedgerTransport } from 'ledger-algorand-js'
+
+const transport: LedgerTransport = {
+  // Sends the APDU and resolves to the answer: payload, then status word.
+  async send(cla, ins, p1, p2, data, statusList) {
+    /* ... */
+  },
+}
+```
+
+The transports above already fit and can be passed as they are. A transport
+may resolve with any status word, or reject for one not in `statusList` with
+an error carrying it as `statusCode`, as `@ledgerhq/hw-transport` does.
+Failures reject with a `ResponseError`, which carries the status word as
+`returnCode` and its description as `message`.
+
 ## API
 
 ### getVersion

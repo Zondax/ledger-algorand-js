@@ -1,25 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import Transport from '@ledgerhq/hw-transport'
 import { LedgerError } from '../common'
-import { AlgorandApp, StdSignData } from '../index'
+import { AlgorandApp, LedgerTransport, StdSignData } from '../index'
 
-// Mock the Transport class
 const mockSend = vi.fn()
-const mockClose = vi.fn()
-
-vi.mock('@ledgerhq/hw-transport', () => ({
-  default: class MockTransport {
-    send = mockSend
-    close = mockClose
-  },
-}))
 
 describe('AlgorandApp', () => {
-  let transport: Transport
+  let transport: LedgerTransport
   let app: AlgorandApp
 
   beforeEach(() => {
-    transport = new Transport()
+    transport = { send: mockSend }
     app = new AlgorandApp(transport)
     vi.clearAllMocks()
   })

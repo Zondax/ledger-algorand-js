@@ -1,3 +1,5 @@
 export * from './app'
 export * from './types'
 export * from './consts'
+export { LedgerError, ResponseError } from './common'
+export type { LedgerTransport } from './transport'

@@ -13,16 +13,17 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  ******************************************************************************* */
-import type Transport from '@ledgerhq/hw-transport'
-import BaseApp, {
-  ERROR_DESCRIPTION_OVERRIDE,
-  INSGeneric,
+import BaseApp, { failureToResponse, INSGeneric } from './base'
+import {
+  ERROR_DESCRIPTION,
+  ErrorDescriptions,
+  LedgerError,
   processErrorResponse,
   processResponse,
   ResponsePayload,
-} from '@zondax/ledger-js'
-import { ERROR_DESCRIPTION, LedgerError } from './common'
+} from './common'
 import { PUBKEYLEN } from './consts'
+import { LedgerTransport } from './transport'
 import {
   ResponseAddress,
   ResponseSign,
@@ -46,8 +47,8 @@ enum ArbitrarySignError {
   ErrorFailedHdPath = 0x698f,
 }
 
-const ARBITRARY_SIGN_ERROR_DESCRIPTIONS = {
-  ...ERROR_DESCRIPTION_OVERRIDE,
+const ARBITRARY_SIGN_ERROR_DESCRIPTIONS: ErrorDescriptions = {
+  ...ERROR_DESCRIPTION,
   [ArbitrarySignError.ErrorInvalidScope]: 'Invalid Scope',
   [ArbitrarySignError.ErrorFailedDecoding]: 'Failed decoding',
   [ArbitrarySignError.ErrorInvalidSigner]: 'Invalid Signer',
@@ -88,7 +89,7 @@ export class AlgorandApp extends BaseApp {
     requiredPathLengths: [5],
   }
 
-  constructor(transport: Transport) {
+  constructor(transport: LedgerTransport) {
     super(transport, AlgorandApp._params)
     if (!this.transport) {
       throw new Error('Transport has not been defined')
@@ -127,25 +128,10 @@ export class AlgorandApp extends BaseApp {
       )
       return processResponse(responseBuffer, this.CUSTOM_APP_ERROR_DESCRIPTION)
     } catch (e) {
-      // Extract status code from error
-      const statusCode: number =
-        (e as any).statusCode ||
-        (e as any).returnCode ||
-        LedgerError.UnknownError
-      const message = (e as any).message
-
-      // Create buffer based on whether error has a message
-      let buffer: Buffer
-      if (message?.length > 0) {
-        const messageBytes = Buffer.from(message, 'utf8')
-        buffer = Buffer.concat([messageBytes, Buffer.allocUnsafe(2)])
-        buffer.writeUInt16BE(statusCode, buffer.length - 2)
-      } else {
-        buffer = Buffer.allocUnsafe(2)
-        buffer.writeUInt16BE(statusCode, 0)
-      }
-
-      return processResponse(buffer, ARBITRARY_SIGN_ERROR_DESCRIPTIONS)
+      return processResponse(
+        failureToResponse(e, LedgerError.UnknownError),
+        ARBITRARY_SIGN_ERROR_DESCRIPTIONS
+      )
     }
   }
 
