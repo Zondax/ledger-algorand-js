@@ -24,8 +24,8 @@
   "typings": "./dist/index.d.ts",
   "files": [
     "dist/*",
-    "LICENSE",
-    "yarn.lock"
+    "!dist/__tests__",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc",
@@ -33,6 +33,7 @@
     "format:check": "FORCE_COLOR=1 prettier --check . && sort-package-json -c",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "prepack": "rm -rf dist && tsc",
     "test": "pnpx vitest",
     "test:coverage": "pnpx vitest run --coverage"
   },
