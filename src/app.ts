@@ -86,7 +86,9 @@ export class AlgorandApp extends BaseApp {
     },
     p2Values: { P2_MORE_CHUNKS: 0x80 as 128, P2_LAST_CHUNK: 0x00 as 0 },
     chunkSize: 250,
-    requiredPathLengths: [5],
+    acceptedPathLengths: [5],
+    // The app's own status words, described on the first pass.
+    customAppErrorDescription: ARBITRARY_SIGN_ERROR_DESCRIPTIONS,
   }
 
   constructor(transport: LedgerTransport) {
@@ -117,8 +119,9 @@ export class AlgorandApp extends BaseApp {
       LedgerError.BadKeyHandle,
     ]
 
+    let responseBuffer: Buffer
     try {
-      const responseBuffer = await this.transport.send(
+      responseBuffer = await this.transport.send(
         this.CLA,
         ins,
         p1,
@@ -126,13 +129,12 @@ export class AlgorandApp extends BaseApp {
         chunk,
         statusList
       )
-      return processResponse(responseBuffer, this.CUSTOM_APP_ERROR_DESCRIPTION)
     } catch (e) {
-      return processResponse(
-        failureToResponse(e, LedgerError.UnknownError),
-        ARBITRARY_SIGN_ERROR_DESCRIPTIONS
-      )
+      // The transport failed or refused the status word: described as the
+      // device's answer would be.
+      responseBuffer = failureToResponse(e, LedgerError.UnknownError)
     }
+    return processResponse(responseBuffer, this.CUSTOM_APP_ERROR_DESCRIPTION)
   }
 
   async signGetChunks(accountId: number, message: string | Buffer) {

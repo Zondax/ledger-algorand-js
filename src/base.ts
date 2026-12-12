@@ -139,8 +139,9 @@ export default class BaseApp {
       LedgerError.DataIsInvalid,
       LedgerError.BadKeyHandle,
     ]
+    let responseBuffer: Buffer
     try {
-      const responseBuffer = await this.transport.send(
+      responseBuffer = await this.transport.send(
         this.CLA,
         ins,
         payloadType,
@@ -148,13 +149,10 @@ export default class BaseApp {
         chunk,
         statusList
       )
-      return processResponse(responseBuffer, this.CUSTOM_APP_ERROR_DESCRIPTION)
     } catch (e) {
-      return processResponse(
-        failureToResponse(e, LedgerError.UnknownTransportError),
-        this.CUSTOM_APP_ERROR_DESCRIPTION
-      )
+      responseBuffer = failureToResponse(e, LedgerError.UnknownTransportError)
     }
+    return processResponse(responseBuffer, this.CUSTOM_APP_ERROR_DESCRIPTION)
   }
 
   async signSendChunk(

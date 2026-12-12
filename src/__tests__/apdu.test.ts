@@ -268,10 +268,8 @@ describe('signData', () => {
   })
 
   it.each([
-    // The app's own codes are described only on the second pass, through
-    // the first pass's message.
-    [0x698d, 'Bad JSON : Unknown Return Code: 0x698D'],
-    [0x698e, 'Failed Domain Auth : Unknown Return Code: 0x698E'],
+    [0x698d, 'Bad JSON'],
+    [0x698e, 'Failed Domain Auth'],
     [0x6986, 'Transaction rejected'],
   ])('a %s status word rejects with "%s"', async (sw, message) => {
     const { transport } = fakeTransport(ok(), status(sw))
@@ -279,6 +277,27 @@ describe('signData', () => {
     expect(e.message).toBe(message)
     expect(e.returnCode).toBe(sw)
   })
+
+  it('describes an app code a transport refused', async () => {
+    const { transport } = fakeTransport(ok(), transportStatusError(0x698d))
+    const e = await rejection(new AlgorandApp(transport).signData(data, meta))
+    expect(e.message).toBe('Bad JSON : Ledger device: (0x698d)')
+    expect(e.returnCode).toBe(0x698d)
+  })
+
+  it.each(["m/44'/283'/0'/0", "m/44'/283'/0'/0/0/0"])(
+    'refuses the path %s before sending anything',
+    async hdPath => {
+      const { transport, calls } = fakeTransport(ok())
+      const e = await rejection(
+        new AlgorandApp(transport).signData({ ...data, hdPath }, meta)
+      )
+      expect(e.message).toBe(
+        "Invalid path length. (e.g \"m/44'/5757'/5'/0/3\")"
+      )
+      expect(calls).toHaveLength(0)
+    }
+  )
 
   it('refuses an encoding other than base64', async () => {
     const { transport, calls } = fakeTransport(ok())
