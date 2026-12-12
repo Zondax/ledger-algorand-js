@@ -3,7 +3,12 @@
 // Written against the @zondax/ledger-js-based app before it was replaced, so
 // that the self-contained one behaves the same.
 import { describe, expect, it } from 'vitest'
-import { AlgorandApp, StdSignData } from '../index'
+import {
+  AlgorandApp,
+  LedgerTransport,
+  ResponseError,
+  StdSignData,
+} from '../index'
 
 type Call = {
   cla: number
@@ -59,7 +64,7 @@ async function rejection(p: Promise<unknown>) {
   try {
     await p
   } catch (e) {
-    return e as any
+    return e as ResponseError
   }
   throw new Error('expected a rejection')
 }
@@ -72,7 +77,7 @@ describe('getAddressAndPubKey', () => {
 
   it('asks for the account and parses the answer', async () => {
     const { transport, calls } = fakeTransport(ok([...pk, ...addr]))
-    const r = await new AlgorandApp(transport as any).getAddressAndPubKey(3)
+    const r = await new AlgorandApp(transport).getAddressAndPubKey(3)
     expect(calls).toEqual([
       {
         cla: 0x80,
@@ -91,7 +96,7 @@ describe('getAddressAndPubKey', () => {
 
   it('shows the address on the device when asked', async () => {
     const { transport, calls } = fakeTransport(ok([...pk, ...addr]))
-    await new AlgorandApp(transport as any).getAddressAndPubKey(0, true)
+    await new AlgorandApp(transport).getAddressAndPubKey(0, true)
     expect(calls[0]!.p1).toBe(1)
   })
 
@@ -102,9 +107,7 @@ describe('getAddressAndPubKey', () => {
     [0x1234, 'Unknown Return Code: 0x1234'],
   ])('a %s status word rejects with %s', async (sw, message) => {
     const { transport } = fakeTransport(status(sw))
-    const e = await rejection(
-      new AlgorandApp(transport as any).getAddressAndPubKey(0)
-    )
+    const e = await rejection(new AlgorandApp(transport).getAddressAndPubKey(0))
     expect(e).toBeInstanceOf(Error)
     expect(e.message).toBe(message)
     expect(e.errorMessage).toBe(message)
@@ -113,18 +116,14 @@ describe('getAddressAndPubKey', () => {
 
   it('maps a transport status error by its code', async () => {
     const { transport } = fakeTransport(transportStatusError(0x6e01))
-    const e = await rejection(
-      new AlgorandApp(transport as any).getAddressAndPubKey(0)
-    )
+    const e = await rejection(new AlgorandApp(transport).getAddressAndPubKey(0))
     expect(e.message).toBe('App does not seem to be open')
     expect(e.returnCode).toBe(0x6e01)
   })
 
   it('reports any other transport failure as unknown', async () => {
     const { transport } = fakeTransport(new Error('Device disconnected'))
-    const e = await rejection(
-      new AlgorandApp(transport as any).getAddressAndPubKey(0)
-    )
+    const e = await rejection(new AlgorandApp(transport).getAddressAndPubKey(0))
     expect(e.message).toBe('Unknown transport error')
     expect(e.returnCode).toBe(0xffff)
   })
@@ -136,7 +135,7 @@ describe('sign', () => {
   it('sends the account and message in 250-byte chunks', async () => {
     const message = Buffer.alloc(600, 0xab)
     const { transport, calls } = fakeTransport(ok(), ok(), ok(sig))
-    const r = await new AlgorandApp(transport as any).sign(5, message)
+    const r = await new AlgorandApp(transport).sign(5, message)
     const body = Buffer.concat([Buffer.from([0, 0, 0, 5]), message])
     expect(calls).toEqual([
       {
@@ -170,14 +169,14 @@ describe('sign', () => {
 
   it('sends a short message in one chunk', async () => {
     const { transport, calls } = fakeTransport(ok(sig))
-    await new AlgorandApp(transport as any).sign(0, 'hi')
+    await new AlgorandApp(transport).sign(0, 'hi')
     expect(calls).toHaveLength(1)
     expect(calls[0]).toMatchObject({ p1: 0x01, p2: 0x00, data: '000000006869' })
   })
 
   it('rejects when the user refuses on the device', async () => {
     const { transport } = fakeTransport(status(0x6986))
-    const e = await rejection(new AlgorandApp(transport as any).sign(0, 'hi'))
+    const e = await rejection(new AlgorandApp(transport).sign(0, 'hi'))
     expect(e).toBeInstanceOf(Error)
     expect(e.message).toBe('Transaction rejected')
     expect(e.returnCode).toBe(0x6986)
@@ -185,14 +184,14 @@ describe('sign', () => {
 
   it('adds the device payload to the message', async () => {
     const { transport } = fakeTransport(status(0x6984, 'bad fee'))
-    const e = await rejection(new AlgorandApp(transport as any).sign(0, 'hi'))
+    const e = await rejection(new AlgorandApp(transport).sign(0, 'hi'))
     expect(e.message).toBe('Data is invalid : bad fee')
     expect(e.returnCode).toBe(0x6984)
   })
 
   it('keeps a transport status error code and message', async () => {
     const { transport } = fakeTransport(transportStatusError(0x6985))
-    const e = await rejection(new AlgorandApp(transport as any).sign(0, 'hi'))
+    const e = await rejection(new AlgorandApp(transport).sign(0, 'hi'))
     expect(e.message).toBe(
       'Conditions of Use Not Satisfied : Ledger device: (0x6985)'
     )
@@ -201,7 +200,7 @@ describe('sign', () => {
 
   it('reports any other transport failure with its message', async () => {
     const { transport } = fakeTransport(new Error('Device disconnected'))
-    const e = await rejection(new AlgorandApp(transport as any).sign(0, 'hi'))
+    const e = await rejection(new AlgorandApp(transport).sign(0, 'hi'))
     expect(e.message).toBe('Unknown error : Device disconnected')
     expect(e.returnCode).toBe(0x6f00)
   })
@@ -223,7 +222,7 @@ describe('signData', () => {
   it('sends the path, then the fields', async () => {
     const sig = Array(64).fill(3)
     const { transport, calls } = fakeTransport(ok(), ok(sig))
-    const r = await new AlgorandApp(transport as any).signData(data, meta)
+    const r = await new AlgorandApp(transport).signData(data, meta)
     expect(calls.map(({ data, ...c }) => [c, data])).toMatchInlineSnapshot(`
       [
         [
@@ -261,7 +260,7 @@ describe('signData', () => {
 
   it('signs with the default path when none is given', async () => {
     const { transport, calls } = fakeTransport(ok(), ok(Array(64).fill(3)))
-    await new AlgorandApp(transport as any).signData(
+    await new AlgorandApp(transport).signData(
       { ...data, hdPath: undefined },
       meta
     )
@@ -276,9 +275,7 @@ describe('signData', () => {
     [0x6986, 'Transaction rejected'],
   ])('a %s status word rejects with "%s"', async (sw, message) => {
     const { transport } = fakeTransport(ok(), status(sw))
-    const e = await rejection(
-      new AlgorandApp(transport as any).signData(data, meta)
-    )
+    const e = await rejection(new AlgorandApp(transport).signData(data, meta))
     expect(e.message).toBe(message)
     expect(e.returnCode).toBe(sw)
   })
@@ -286,7 +283,7 @@ describe('signData', () => {
   it('refuses an encoding other than base64', async () => {
     const { transport, calls } = fakeTransport(ok())
     const e = await rejection(
-      new AlgorandApp(transport as any).signData(data, {
+      new AlgorandApp(transport).signData(data, {
         ...meta,
         encoding: 'hex',
       })
@@ -301,7 +298,7 @@ describe('getVersion', () => {
     const { transport, calls } = fakeTransport(
       ok([1, 0, 2, 0, 10, 1, 3, 0, 0x33, 0x00, 0x00, 0x04])
     )
-    const r = await new AlgorandApp(transport as any).getVersion()
+    const r = await new AlgorandApp(transport).getVersion()
     expect(calls[0]).toMatchObject({ cla: 0x80, ins: 0x00, p1: 0, p2: 0 })
     expect(r).toMatchObject({
       testMode: true,
@@ -317,8 +314,8 @@ describe('getVersion', () => {
 
 describe('constructor', () => {
   it('needs a transport', () => {
-    expect(() => new AlgorandApp(undefined as any)).toThrow(
-      'Transport has not been defined'
-    )
+    expect(
+      () => new AlgorandApp(undefined as unknown as LedgerTransport)
+    ).toThrow('Transport has not been defined')
   })
 })

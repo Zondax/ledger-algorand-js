@@ -31,16 +31,13 @@
     "build": "tsc",
     "format": "FORCE_COLOR=1 prettier --write . && sort-package-json",
     "format:check": "FORCE_COLOR=1 prettier --check . && sort-package-json -c",
-    "lint": "eslint . --ext .ts",
-    "lint:fix": "eslint . --fix --ext .ts",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "test": "pnpx vitest",
     "test:coverage": "pnpx vitest run --coverage"
   },
-  "moduleDirectories": [
-    "node_modules",
-    "dist"
-  ],
   "devDependencies": {
+    "@eslint/js": "^9.34.0",
     "@ianvs/prettier-plugin-sort-imports": "^4.4.1",
     "@ledgerhq/hw-transport": "^6.37.1",
     "@types/node": "^22.17.0",
@@ -49,15 +46,17 @@
     "@vitest/coverage-v8": "^3.0.9",
     "eslint": "^9.23.0",
     "eslint-config-prettier": "^10.1.1",
-    "eslint-plugin-import": "^2.31.0",
     "eslint-plugin-prettier": "^5.2.5",
     "prettier": "^3.5.3",
-    "secp256k1": "^5.0.1",
     "sort-package-json": "^2.15.1",
     "typescript": "^5.8.2",
     "vitest": "^3.0.9"
   },
   "publishConfig": {
     "access": "public"
-  }
+  },
+  "moduleDirectories": [
+    "node_modules",
+    "dist"
+  ]
 }

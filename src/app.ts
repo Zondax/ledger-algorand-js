@@ -311,7 +311,6 @@ export class AlgorandApp extends BaseApp {
     signingData: StdSignData,
     metadata: StdSignMetadata
   ): Promise<StdSignDataResponse> {
-    let dataToEncode
     let decodedData
 
     if (metadata.encoding === 'base64') {
